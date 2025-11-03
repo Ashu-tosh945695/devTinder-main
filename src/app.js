@@ -1,135 +1,184 @@
 const express = require("express");
 const connectDB = require("./config/database");
 const app = express(); //calling a express func tion
-const User = require('./models/user')
-const  {validateSignUpData} = require("./utils/validation")
-const bcrypt = require("bcrypt");
+const cookieParser = require("cookie-parser");
+
 
 // by using api insert new data into databse
 app.use(express.json());
+app.use(cookieParser());
 
-app.post("/signup",async (req,res)=>{
-try{
+// import the routes-----
+
+const authRouter = require("./routes/auth");
+const profileRouter = require("./routes/profile");
+const requestRouter = require("./routes/requests")
+
+app.use("/", authRouter);
+app.use("/",profileRouter);
+app.use("/",requestRouter);
+
+// app.post("/signup",async (req,res)=>{
+// try{
 
 
-  // validation of the data----
-   validateSignUpData(req);
+//   // validation of the data----
+//    validateSignUpData(req);
 
-   const {firstName,lastName,emailId, password} = req.body;
-   // Encrypt the password---
+//    const {firstName,lastName,emailId, password} = req.body;
+//    // Encrypt the password---
 
-   const passwordHash = await bcrypt.hash(password,10);
-   console.log(passwordHash);
+//    const passwordHash = await bcrypt.hash(password,10);
+//    console.log(passwordHash);
 
-  console.log(req.body);
-  // const userObj = {
-  //   firstName: "Ashu",
-  //   lastName: "singh",
-  //   email: "ashu@1234",
-  //   password: "ashu123456",
-  //   number: "123456789"
-  // }
+//   console.log(req.body);
+//   // const userObj = {
+//   //   firstName: "Ashu",
+//   //   lastName: "singh",
+//   //   email: "ashu@1234",
+//   //   password: "ashu123456",
+//   //   number: "123456789"
+//   // }
 
-  // creating a new instance of a user mode---
-  const user = new User({
-    firstName,
-    lastName,
-    emailId,
-    password: passwordHash,
-  });
-  await user.save(); //this function retun a promise
-  res.send("data is saved into database");
-}catch(err){
-  res.status(400).send("Error : "+ err.message);
-}
-});
+//   // creating a new instance of a user mode---
+//   const user = new User({
+//     firstName,
+//     lastName,
+//     emailId,
+//     password: passwordHash,
+//   });
+//   await user.save(); //this function retun a promise
+//   res.send("data is saved into database");
+// }catch(err){
+//   res.status(400).send("Error : "+ err.message);
+// }
+// });
 
 // login api ------
 
-app.post("/login", async (req,res) =>{
-  try{
-  const {emailId,password} = req.body;
-  const user = await User.findOne({emailId: emailId});
-  if(!user){
-    throw new Error("Invalid credentials")
-  }
-  const isPasswordValid = await bcrypt.compare(password,user.password);
-  if(isPasswordValid){
-    res.send("Login successfully");
-  }else{
-    throw new Error("Invalid credentials");
-  }
-}catch(err){
-  res.status(400).send("Error:" +err.message)
-}
-});
+// app.post("/login", async (req,res) =>{
+//   try{
+//   const {emailId,password} = req.body;
+//   const user = await User.findOne({emailId: emailId});
+//   if(!user){
+//     throw new Error("Invalid credentials")
+//   }
+//   const isPasswordValid = await user.validatePassword(password);
+//   if(isPasswordValid){
+
+//     // create a jwt token
+//      const token = await user.getJWT();
+//     console.log(token)
+
+//     // Add the token to cookie and send response back to the user
+//     res.cookie("token",token);
+//     res.send("Login successfully");
+//   }else{
+//     throw new Error("Invalid credentials");
+//   }
+// }catch(err){
+//   res.status(400).send("Error:" +err.message)
+// }
+// });
 // how do you find one user from the database------
 
-app.get("/user", async (req,res) =>{
-  const userEmail = req.body.emailId;
-    try {
-       const users = await User.find({ emailId: userEmail });
-      // const users = await User.findOne({ emailId: userEmail });
-      if (users.length === 0) {
-        res.status(404).send("user not found");
-      } else {
-        res.send(users);
-      }
-    } catch (err) {
-      res.status(400).send("something went wrong");
-    }
+// app.get("/profile",userAuth, async (req,res)=>{
+//   const cookies = req.cookies;
+//   try{
+
+//   const {token} = cookies;
+//   if(!token){
+//     throw new Error("invalid token")
+//   }
+
+//   // validate by token----
+
+//   const decodedMessage = await jwt.verify(token, "DEV@TINDER$798");
+//   console.log(decodedMessage);
+//   const {_id} = decodedMessage;
+//   console.log("Logged in user is " + _id)
+
+//   const user = req.user;
+//   if(!user){
+//     throw new Error("user not found")
+//   }
+//   res.send(user)
+//   }
+//   catch(err){
+//     res.status(400).send("Error: "+ err.messsage)
+//   }
+// })
+
+// app.post("/sendConnectionRequest", userAuth, async(req,res)=>{
+//   const user = req.user;
+//   console.log("sending a connection request");
+//   res.send(user.firstName+"sent the connection request")
+// })
+// app.get("/user", async (req,res) =>{
+//   const userEmail = req.body.emailId;
+//     try {
+//        const users = await User.find({ emailId: userEmail });
+//       // const users = await User.findOne({ emailId: userEmail });
+//       if (users.length === 0) {
+//         res.status(404).send("user not found");
+//       } else {
+//         res.send(users);
+//       }
+//     } catch (err) {
+//       res.status(400).send("something went wrong");
+//     }
  
 
-});
+// });
 
 // feed API get /feed all the users from the databse 
-app.get("/feed",async(req,res)=>{
-  try {
-    const users = await User.find({});
-    res.send(users);
-  } catch (err) {
-    res.status(400).send("something went wrong");
-  }
+// app.get("/feed",async(req,res)=>{
+//   try {
+//     const users = await User.find({});
+//     res.send(users);
+//   } catch (err) {
+//     res.status(400).send("something went wrong");
+//   }
   
 
-})
+// })
 
 
 //  how to delete the data from the database---
 //delete the user from the database
 
-app.delete("/user",async(req,res) =>{
-  const userId = req.body.userId;
-  try{
-    const user = await User.findByIdAndDelete(userId);
-    res.send("deleted successfully")
-  }catch (err) {
-      res.status(400).send("something went wrong");
-  }
-})
+// app.delete("/user",async(req,res) =>{
+//   const userId = req.body.userId;
+//   try{
+//     const user = await User.findByIdAndDelete(userId);
+//     res.send("deleted successfully")
+//   }catch (err) {
+//       res.status(400).send("something went wrong");
+//   }
+// })
 
 //updat the data of the user into database
 
-app.patch("/user" , async (req,res) =>{
-  const userId = req.body.userId;
-  const data = req.body;
+// app.patch("/user" , async (req,res) =>{
+//   const userId = req.body.userId;
+//   const data = req.body;
 
-  try{
+//   try{
 
-    const ALLOWED_UPDATES = ["firstName","photourl", "about", "gender", "age", "skills"];
-    const isUpdateAllowed = Object.keys(data).every((k) =>ALLOWED_UPDATES.includes(k));
-    console.log(isUpdateAllowed)
-    if(!isUpdateAllowed){
-      throw new Error("Update not allowed");
-    }
-    await User.findByIdAndUpdate({_id: userId}, data,{
-      runValidators:true,
-    });
-    res.send("data update successfully")
-  }catch(err){
-    res.status(400).send("something went wrong"+err);
-  }
-})
+//     const ALLOWED_UPDATES = ["firstName","photourl", "about", "gender", "age", "skills"];
+//     const isUpdateAllowed = Object.keys(data).every((k) =>ALLOWED_UPDATES.includes(k));
+//     console.log(isUpdateAllowed)
+//     if(!isUpdateAllowed){
+//       throw new Error("Update not allowed");
+//     }
+//     await User.findByIdAndUpdate({_id: userId}, data,{
+//       runValidators:true,
+//     });
+//     res.send("data update successfully")
+//   }catch(err){
+//     res.status(400).send("something went wrong"+err);
+//   }
+// })
 
 
 
