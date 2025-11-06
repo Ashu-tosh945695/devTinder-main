@@ -20,7 +20,15 @@ const userSchema = new mongoose.Schema(
     },
     emailId: {
       type: String,
+      isLowercase: true,
       required: true,
+      unique: true,
+      trim: true,
+      validate(value){
+        if(!validator.isEmail(value)){
+          throw new Error("invalid email address: " +value);
+        }
+      }
     },
     password: {
       type: String,
@@ -32,11 +40,15 @@ const userSchema = new mongoose.Schema(
     },
     gender: {
       type: String,
-      validate(value) {
-        if (!["male", "female", "other"].includes(value)) {
-          throw new Error("Greater data is not value");
-        }
+      enum: {
+        values: ["male","female","other"],
+        message: `{VALUE} is not a valid gender type`
       },
+      // validate(value) {
+      //   if (!["male", "female", "other"].includes(value)) {
+      //     throw new Error("Greater data is not value");
+      //   }
+      // },
     },
     about: {
       type: String,
@@ -50,6 +62,7 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
 
 userSchema.methods.getJWT = async function () {
   const user = this;
