@@ -6,6 +6,8 @@ const { userAuth } = require("../middleware/auth");
 const User = require("../models/user");
 const ConnectionRequestModel = require("../models/connectionRequest");
 
+
+// send connection request  api
 requestRouter.post(
   "/request/send/:status/:toUserId",
   userAuth,
@@ -62,6 +64,44 @@ requestRouter.post(
     }
   }
 );
+
+
+// receive connection request api
+requestRouter.post("/requset/review/:status/:requsetId", userAuth,async (req,res) =>{
+  try{
+  const loggedInUser = req.user;
+  const {status, requestId} = req.params;
+
+  const allowedStatus = ["accepted, rejected"];
+  if(!allowedStatus.includes(status)){
+    return res.status(400).json({message: "Status not allowed"});
+  }
+
+  const connectionRequest = await connectionRequest.findOne({
+    _id: requestId,
+    toUserId: loggedInUser._id,
+    status: "interested",
+
+  });
+
+  if(!connectionRequest){
+    res.status(400).json({message: "Connection request not found"});
+  }
+
+  const data = await connectionRequest.save();
+
+  res.json({message: "Connection request " + status, data})
+  // Ashu => Elon
+  // loggedInUser => toUserId
+  // status = interested
+  // requset Id should be valid
+  }
+  catch(err){
+    res.status(400).send("ERRPOR: "+ err.message);
+  }
+});
+
+
 
 module.exports = requestRouter;
 
